@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { checkLevel, coinSpots, taskCount } from "../shared/level-rules.mjs";
+import { checkLevel, COIN_REACH, coinSpots, taskCount } from "../shared/level-rules.mjs";
 import { WALK_SPEED } from "../shared/terrain.mjs";
 import { arcade } from "./arcade";
 import { Sound } from "./audio";
@@ -50,7 +50,7 @@ export class Game implements Arena {
   private vx = 0; private vz = 0; private face = 0; private camYaw = 0; private pitch = 0.44; private lookedAt = -9; private speed = WALK_SPEED;
   private hp = 5; private invul = 0; private roll = { t: 0, wait: 0, x: 0, z: 1 }; private swing = { t: 1, len: 0.3, wait: 0, side: 1, struck: true };
   private left = 0; private part = 1; private time = 0; private ending = 0; private endWon = false; private roamAt = 12; private warned = 0; private toastId = 0; private toastAt = 0; private stopFor = 0; private jolt = 0; private hintStep = 0; private stats = { coins: 0, tasks: 0, score: 0 };
-  private last = 0; private slow = { sum: 0, n: 0, step: 0, set: 0 }; private mapBase: HTMLCanvasElement | null = null; private mapAt = 0; private camAt = new THREE.Vector3(); private camNear = 1; private camTo = new THREE.Vector3(); private use: { label: string; run: () => void } | null = null; private token = 0;
+  private last = 0; private slow = { sum: 0, n: 0, max: 0, step: 0 }; private cache: RequestCache = "default"; private mapBase: HTMLCanvasElement | null = null; private mapAt = 0; private camAt = new THREE.Vector3(); private camNear = 1; private camTo = new THREE.Vector3(); private use: { label: string; run: () => void } | null = null; private token = 0;
   private hot = new THREE.Color("#c23a2a"); private none = new THREE.Color("#000");
 
   constructor(private canvas: HTMLCanvasElement) {
@@ -66,22 +66,27 @@ export class Game implements Arena {
     this.sound.setMuted(store.get().muted);
     this.slow.step = STEPS.findIndex((s) => s <= Math.min(2, devicePixelRatio)); if (this.slow.step < 0) this.slow.step = 0;
     this.resize(); addEventListener("resize", this.resize);
-    document.addEventListener("visibilitychange", () => { if (document.hidden) this.pause(); });
+    document.addEventListener("visibilitychange", () => { this.freshBudget(); if (document.hidden) this.pause(); });
+    // Reloading or leaving the page ends the round too. If the browser brings the page back, it opens on the menu.
+    addEventListener("pagehide", () => { this.finish(); this.token++; });
+    addEventListener("pageshow", (e) => { if (e.persisted && store.get().phase !== "menu") this.toMenu(); });
     addEventListener("blur", () => this.pause());
     canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.pause(); });
     this.setMenu("heather"); this.renderer.setAnimationLoop(this.frame);
   }
 
   // ---------- levels and phases ----------
+  /** After a failure: forgets the levels that did not load and asks the server again, past the browser's cache. */
+  async reloadLevels() { this.cache = "reload"; await this.loadIndex(); }
   async loadIndex() {
     try {
-      const raw: unknown = await (await fetch("levels/index.json")).json();
+      const raw: unknown = await (await fetch("levels/index.json", { cache: this.cache })).json();
       const rows: LevelRow[] = (Array.isArray(raw) ? raw : []).map((r) => (typeof r === "string" ? { id: r } : r)).filter((r) => r && /^[a-z0-9][a-z0-9-]{0,39}$/.test(r.id)).map((r) => ({
         id: r.id, name: typeof r.name === "string" ? r.name : r.id.replace(/-/g, " "), summary: typeof r.summary === "string" ? r.summary : "", difficulty: Math.min(5, Math.max(1, Number(r.difficulty) || 1)), theme: ["heather", "frost", "ember"].includes(r.theme) ? r.theme : "heather",
       }));
       if (!rows.length) throw new Error("empty");
-      store.set({ levels: rows, selected: rows[0].id, error: "" });
-    } catch { store.set({ error: "Unable to load the level list. Reload the page to try again." }); }
+      store.set({ levels: rows, selected: rows[0].id, skipped: [], error: "", notice: "" });
+    } catch { store.set({ error: "Unable to load the level list. Check your connection, then reload the levels.", notice: "" }); }
   }
   select(id: string) { const row = store.get().levels.find((l) => l.id === id); if (row) { store.set({ selected: id, notice: "" }); if (store.get().phase === "menu") this.setMenu(row.theme); } }
 
@@ -91,7 +96,7 @@ export class Game implements Arena {
     this.clearRound(); this.menuTheme = theme; this.level = null;
     this.world?.dispose();
     this.world = new World({ seed: 24, size: 62, hills: 0.5, theme, ...spots, hearth: { ...spots.hearth, name: "", warden: "", health: 1 }, beacons: [{ id: "a", name: "", x: 0, z: 0, guards: [], bonus: 0 }], camps: [], people: [], chests: [] }, [], 1.15, [{ x: 13, z: 11, r: 15 }, { x: 19, z: 17, r: 13 }]);
-    this.world.light("a", true, true); this.world.light("hearth", false, true);
+    this.world.light("beacon:a", true, true); this.world.light("hearth", false, true);
     this.scene.add(this.world.group); this.actors.add(this.fig.root); this.lamp.intensity = 0;
     this.hero.x = -4.6; this.hero.z = 3.6; this.hero.y = this.world.land.height(-4.6, 3.6); this.face = 0.6; this.fig.root.visible = true;
   }
@@ -106,14 +111,14 @@ export class Game implements Arena {
       if (skipped.includes(row.id)) continue;
       let level = this.levels.get(row.id);
       if (!level) {
-        try { const data = await (await fetch(`levels/${row.id}.json`)).json(); const bad = checkLevel(data, row.id); if (bad.length) throw new Error(bad.join("; ")); level = data as Level; this.levels.set(row.id, level); }
+        try { const data = await (await fetch(`levels/${row.id}.json`, { cache: this.cache })).json(); const bad = checkLevel(data, row.id); if (bad.length) throw new Error(bad.join("; ")); level = data as Level; this.levels.set(row.id, level); }
         catch (error) { console.warn(`Skipped level ${row.id}:`, error); skipped.push(row.id); notice = `${row.name} did not pass the level check, so it was skipped.`; }
       }
       if (token !== this.token) return;
       if (level && this.level !== level) { await new Promise((r) => setTimeout(r, 40)); if (token !== this.token) return; } // lets the loading line show before the island is built
       if (level) { store.set({ skipped, selected: row.id }); this.begin(level); if (notice) this.toast({ title: "Level skipped", text: notice, kind: "warn" }); return; }
     }
-    store.set({ phase: "menu", skipped, notice: "No level could be loaded. Reload the page to try again." });
+    store.set({ phase: "menu", skipped, notice: "No level could be loaded. Check your connection, then reload the levels." });
   }
 
   private begin(level: Level) {
@@ -123,7 +128,7 @@ export class Game implements Arena {
     this.world.hushed = false; for (const id of this.world.fires.keys()) this.world.light(id, false, true);
     this.coins = coinSpots(level).map((c) => ({ x: c.x, z: c.z, y: Math.max(0, land.height(c.x, c.z)) + 0.85, taken: false, pull: 0 }));
     this.coinMesh = new THREE.InstancedMesh(props.coin(), matte, this.coins.length); this.coinMesh.frustumCulled = false; this.coinMesh.castShadow = true; this.actors.add(this.coinMesh);
-    for (const b of level.beacons) this.guard(b.guards, b, b.id);
+    for (const b of level.beacons) this.guard(b.guards, b, `beacon:${b.id}`);
     for (const c of level.camps) this.guard(c.guards, c, `camp:${c.id}`);
     for (const c of level.chests) {
       const g = new THREE.Group(), lid = new THREE.Mesh(props.lid(), matte), box = new THREE.Mesh(props.chest(), matte);
@@ -139,7 +144,7 @@ export class Game implements Arena {
     this.hp = level.hearts; this.speed = WALK_SPEED; this.left = level.daylight; this.part = 1; this.invul = 2; this.vx = this.vz = 0; this.bossState = "asleep"; this.lit.clear(); this.ending = 0; this.roamAt = 16; this.warned = 0; this.hintStep = 0; this.time = 0;
     this.stats = { coins: 0, tasks: 0, score: 0 }; this.roll = { t: 0, wait: 0, x: 0, z: 1 }; this.swing = { t: 1, len: 0.3, wait: 0, side: 1, struck: true };
     const first = this.nearestBeacon(); this.face = this.camYaw = first ? Math.atan2(first.x - this.hero.x, first.z - this.hero.z) : 0; this.pitch = 0.44; this.camAt.set(0, -999, 0);
-    this.input.reset(); this.input.take("attack"); this.input.take("roll"); (document.activeElement as HTMLElement | null)?.blur?.();
+    this.freshBudget(); this.input.reset(); this.input.take("attack"); this.input.take("roll"); (document.activeElement as HTMLElement | null)?.blur?.();
     store.set({ phase: "play", levelName: level.name, maxHearts: level.hearts, hearts: this.hp, coins: 0, tasks: 0, score: 0, coinsTotal: this.coins.length, tasksTotal: taskCount(level), weapons: ["staff"], toast: null, boss: null, clock: null, prompt: "", talk: null, result: null, hint: "", seconds: level.daylight, dayPart: 1 });
     this.hold("staff", true); this.sound.playing = true; this.sound.tension = 0; this.open = true; arcade.start(); this.report();
     this.toast({ title: level.name, text: "Follow the violet beams to the cold beacons.", kind: "info" });
@@ -341,7 +346,7 @@ export class Game implements Arena {
       this.task("The great hearth burns again", `${f.score ? (this.level?.hearth.warden ?? "The warden") : ""} is beaten and the island is safe.`, 0); this.over(true, "The great hearth burns and the night has gone."); return;
     }
     if (Math.random() < (this.hp < store.get().maxHearts ? 0.42 : 0.08)) { const mesh = new THREE.Mesh(props.ember(), matte); this.actors.add(mesh); this.drops.push({ x: f.x, z: f.z, y: Math.max(0, this.world.land.height(f.x, f.z)) + 0.7, mesh, life: 16 }); }
-    const b = this.level?.beacons.find((q) => q.id === f.group); if (b && !this.count(b.id)) this.toast({ title: `${b.name} is free`, text: "Go to the tower and light it.", kind: "info" });
+    const b = this.level?.beacons.find((q) => `beacon:${q.id}` === f.group); if (b && !this.count(f.group)) this.toast({ title: `${b.name} is free`, text: "Go to the tower and light it.", kind: "info" });
   }
   private flyShots(dt: number) {
     const h = this.hero;
@@ -361,7 +366,7 @@ export class Game implements Arena {
     const h = this.hero, canTake = h.alive;
     for (const c of this.coins) if (!c.taken) {
       const d = Math.hypot(c.x - h.x, c.z - h.z);
-      if (canTake && (d < 2.4 || c.pull)) { c.pull = Math.min(1, c.pull + dt * 5); const k = Math.min(1, dt * (6 + c.pull * 16)); c.x += (h.x - c.x) * k; c.z += (h.z - c.z) * k; c.y += (h.y + 1 - c.y) * k; }
+      if (canTake && (d < COIN_REACH || c.pull)) { c.pull = Math.min(1, c.pull + dt * 5); const k = Math.min(1, dt * (6 + c.pull * 16)); c.x += (h.x - c.x) * k; c.z += (h.z - c.z) * k; c.y += (h.y + 1 - c.y) * k; }
       if (canTake && d < 0.8) { c.taken = true; this.stats.coins++; this.stats.score += SCORE.coin; arcade.coin(); this.sound.play("coin"); this.fx.burst(c.x, c.y, c.z, "#ffd84a", 9, 4, { life: 0.5, size: 0.8 }); }
     }
     for (const c of this.chests) if (!c.open && canTake && Math.hypot(c.x - h.x, c.z - h.z) < 2.1) { c.open = true; this.sound.play("chest"); this.fx.burst(c.x, h.y + 1, c.z, "#ffd84a", 18, 5, { life: 0.9 }); this.give(c.item); }
@@ -400,13 +405,13 @@ export class Game implements Arena {
     const n = this.people.filter((p) => near(p.data, 3.4)).sort((a, b) => Math.hypot(a.data.x - h.x, a.data.z - h.z) - Math.hypot(b.data.x - h.x, b.data.z - h.z))[0]; let label = "";
     if (n) this.use = { label: `Talk to ${n.data.name}`, run: () => this.talkTo(n) };
     const b = this.level.beacons.find((q) => !this.lit.has(q.id) && near(q, 4.6));
-    if (b) { const left = this.count(b.id); if (left) label = left === 1 ? "1 guard left at this beacon" : `${left} guards left at this beacon`; else this.use = { label: "Light the beacon", run: () => this.ignite(b) }; }
+    if (b) { const left = this.count(`beacon:${b.id}`); if (left) label = left === 1 ? "1 guard left at this beacon" : `${left} guards left at this beacon`; else this.use = { label: "Light the beacon", run: () => this.ignite(b) }; }
     if (this.bossState === "asleep" && near(this.level.hearth, 8)) { if (this.lit.size === this.level.beacons.length) this.use = { label: "Wake the warden", run: () => this.wake() }; else label = "Light every beacon to wake the hearth"; }
     store.set({ prompt: this.use ? this.use.label : label ? `!${label}` : "" });
   }
   private ignite(b: Level["beacons"][number]) {
-    if (this.lit.has(b.id) || this.count(b.id)) return;
-    this.lit.add(b.id); this.world.light(b.id, true); this.left += b.bonus; this.hp = Math.min(store.get().maxHearts, this.hp + 2); this.sound.play("light"); this.shake(0.3);
+    if (this.lit.has(b.id) || this.count(`beacon:${b.id}`)) return;
+    this.lit.add(b.id); this.world.light(`beacon:${b.id}`, true); this.left += b.bonus; this.hp = Math.min(store.get().maxHearts, this.hp + 2); this.sound.play("light"); this.shake(0.3);
     const y = this.world.land.height(b.x, b.z) + 5; this.fx.burst(b.x, y, b.z, "#ffb347", 40, 9, { life: 1.2, size: 1.4 }); this.fx.ring(b.x, this.hero.y, b.z, "#ffb347", 1.5, 16, 0.9);
     const left = (this.level?.beacons.length ?? 0) - this.lit.size;
     this.task(`${b.name} is lit`, left ? `${b.bonus} more seconds of daylight. ${left} ${left === 1 ? "beacon" : "beacons"} to go.` : `Now wake the warden at ${this.level?.hearth.name}. Beating it ends the round, so finish your errands first.`, SCORE.beacon);
@@ -447,15 +452,22 @@ export class Game implements Arena {
     return out;
   }
   private drawMarks() {
-    const el = this.markersEl; if (!el) return; const list = store.get().phase === "play" ? this.marks() : [], w = this.canvas.clientWidth, hgt = this.canvas.clientHeight, v = new THREE.Vector3();
+    const el = this.markersEl; if (!el) return; const list = store.get().phase === "play" ? this.marks() : [], w = this.canvas.clientWidth, hgt = this.canvas.clientHeight, v = new THREE.Vector3(), touch = store.get().touch;
+    // Panels a marker must not hide under. The messages in the middle count only while there is one.
+    const panels = list.length ? [...el.parentElement!.querySelectorAll(".status, .corner, .middle > :not(.toasts), .toast")].map((p) => p.getBoundingClientRect()) : [];
+    const sideways = w >= 480 && hgt <= 480, narrow = w < 700 && !sideways; // as in styles.css
     while (el.children.length < list.length) { const d = document.createElement("div"); d.className = "mark"; d.append(document.createElement("i"), document.createElement("span")); el.append(d); }
     [...el.children].forEach((node, i) => {
       const d = node as HTMLElement, m = list[i], far = m ? Math.hypot(m.x - this.hero.x, m.z - this.hero.z) : 0; if (!m || far < 7) { d.style.display = "none"; return; }
       v.set(m.x, m.y, m.z).project(this.camera); let x = v.x, y = v.y; const behind = v.z > 1;
       if (behind) { x = -x; y = -1; }
       // Keep the marker in the free middle of the screen, clear of the counters and buttons.
-      const padX = 44 / w, top = 1 - (w < 700 ? 420 : 190) / hgt, low = -1 + (w < 700 ? 460 : store.get().touch ? 350 : 260) / hgt; if (behind) x = x > 0 ? 1 : -1; x = Math.max(-1 + padX * 2, Math.min(1 - padX * 2, x)); y = Math.max(Math.min(low, top), Math.min(top, y));
-      d.style.display = ""; d.dataset.kind = m.kind; d.style.transform = `translate(${((x + 1) / 2) * w}px, ${((1 - y) / 2) * hgt}px)`; const t = `${Math.round(far)} m`; if (d.lastElementChild!.textContent !== t) d.lastElementChild!.textContent = t;
+      const padX = 44 / w, top = 1 - (narrow ? 420 : 190) / hgt, low = -1 + (narrow ? 460 : touch ? 350 : 260) / hgt; if (behind) x = x > 0 ? 1 : -1; x = Math.max(-1 + padX * 2, Math.min(1 - padX * 2, x)); y = Math.max(Math.min(low, top), Math.min(top, y));
+      // The gem and its distance take 26 px to each side, 7 px up and 48 px down. Under a panel, the marker moves 8 px below it.
+      const px = ((x + 1) / 2) * w; let py = ((1 - y) / 2) * hgt; const from = py;
+      for (const r of panels) if (px + 26 > r.left && px - 26 < r.right && py + 48 > r.top && py - 7 < r.bottom) py = r.bottom + 15;
+      if (py > from && touch && narrow) py = Math.max(from, Math.min(py, hgt - 176 - 56)); // but stays above the thumb controls
+      d.style.display = ""; d.dataset.kind = m.kind; d.style.transform = `translate(${px}px, ${py}px)`; const t = `${Math.round(far)} m`; if (d.lastElementChild!.textContent !== t) d.lastElementChild!.textContent = t;
     });
   }
   private drawMap() {
@@ -518,9 +530,11 @@ export class Game implements Arena {
   };
   /** Lowers the drawing resolution, then drops shadows, when a device cannot keep up. */
   private adapt(raw: number) {
-    const s = this.slow; if (document.hidden || raw > 0.2) return; s.sum += raw; if (++s.n < 50) return; const avg = s.sum / s.n; s.sum = s.n = 0;
+    const s = this.slow; if (document.hidden) return; raw = Math.min(0.25, raw); s.sum += raw; s.max = Math.max(s.max, raw); if (++s.n < 50 && s.sum < 1) return;
+    const avg = (s.sum - s.max) / (s.n - 1); this.freshBudget(); // without the longest frame, so one hitch costs nothing
     if (avg > 0.0215) { if (s.step < STEPS.length - 1) { s.step++; this.resize(); } else if (this.renderer.shadowMap.enabled) { this.renderer.shadowMap.enabled = false; this.world.sun.castShadow = false; } }
   }
+  private freshBudget() { this.slow.sum = this.slow.n = this.slow.max = 0; }
   private resize = () => {
     const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight; this.renderer.setPixelRatio(Math.min(devicePixelRatio, STEPS[this.slow.step])); this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h; this.camera.fov = w / h < 0.85 ? 64 : 52; this.camera.updateProjectionMatrix();

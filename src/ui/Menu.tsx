@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Game } from "../game/game";
 import { useStore } from "../game/store";
 import { Icon } from "./icons";
@@ -9,11 +10,14 @@ export function MuteButton({ game }: { game: Game }) {
 
 export function Menu({ game }: { game: Game }) {
   const { levels, selected, skipped, best, error, notice } = useStore();
+  const [busy, setBusy] = useState(false);
   const row = levels.find((l) => l.id === selected);
+  const stuck = !!error || (levels.length > 0 && levels.every((l) => skipped.includes(l.id)));
+  const reload = async () => { setBusy(true); await game.reloadLevels(); setBusy(false); };
   return (
     <main className="menu">
       <header className="menu-head"><h1 className="title">Kindlemoor</h1><MuteButton game={game} /></header>
-      <p className="lead">Explore the island, beat the gloom and light every beacon before night falls.</p>
+      <p className="lead">Light every beacon, then defeat the warden before night falls.</p>
       {/* Not a form: a sandboxed frame without allow-forms blocks every submit, and with it Start. */}
       <div className="menu-form">
         {error ? <p role="alert" className="notice">{error}</p> : (
@@ -32,7 +36,9 @@ export function Menu({ game }: { game: Game }) {
           </fieldset>
         )}
         <p className={notice ? "summary notice" : "summary"} role="status">{notice || row?.summary}</p>
-        <button type="button" className="button primary" disabled={!row} onClick={() => void game.start()}>Start game</button>
+        {stuck || busy
+          ? <button type="button" className="button primary" aria-disabled={busy} onClick={() => { if (!busy) void reload(); }}>{busy ? "Loading levels…" : "Reload levels"}</button>
+          : <button type="button" className="button primary" disabled={!row || skipped.includes(row.id)} onClick={() => void game.start()}>Start game</button>}
       </div>
     </main>
   );

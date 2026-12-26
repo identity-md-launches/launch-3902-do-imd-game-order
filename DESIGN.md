@@ -39,7 +39,7 @@ Each island theme in `themes.ts` (`heather`, `frost`, `ember`) gives ground, pla
 
 | Token | Size | Role |
 | --- | --- | --- |
-| `--text-display` | `clamp(2.25rem, 12vw, 3.25rem)` | Game name, final score |
+| `--text-display` | `clamp(2.25rem, 12vw, 3.25rem)`, at most `2.75rem` on short windows | Game name, final score |
 | `--text-xl` | `1.75rem` | Dialog titles, end numbers |
 | `--text-l` | `1.25rem` | Lead line, level names, speech, toast titles |
 | `--text-m` | `1.0625rem` | Body and buttons |
@@ -47,18 +47,21 @@ Each island theme in `themes.ts` (`heather`, `frost`, `ember`) gives ground, pla
 
 - `--display` is Caprasimo 400, for names and titles only. `--body` is Alegreya Sans 500, and 800 for buttons and numbers. The Latin WOFF2 files come from the `@fontsource` packages, imported in `src/main.tsx`.
 - Line height is 1.45 for body and 1 to 1.25 for titles. The game name has -0.02em tracking. Alegreya Sans has narrow spaces, so `word-spacing` is 0.06em.
-- Changing numbers use tabular figures. Titles use `text-wrap: balance`, and sentences use `pretty`.
+- Changing numbers use tabular figures. Titles use `text-wrap: balance`, and sentences use `pretty`. Names from level files wrap anywhere (`overflow-wrap: anywhere`), because one can be a single word of 24 letters.
 - Everything is sentence case, with no all-caps labels.
 
 ## Layout
 
 Spacing steps are `--s1` to `--s8` (4, 8, 12, 16, 24, 32 px). `--safe-t`, `--safe-r`, `--safe-b` and `--safe-l` are 12 px or the device safe area, whichever is larger. Everything over the island starts from them.
 
-- **First screen, wide:** a full-height sheet on the left, `min(460px, 46vw)`, with a faceted edge. The camera shifts so the tower stands in the free part.
-- **First screen, tall and up to 860 px:** the sheet moves to the bottom, at most 72% high, or 86% on windows up to 700 px high. The level summary is dropped there.
+- **First screen, wide:** a full-height sheet on the left, `min(460px, 100%)`, with a faceted edge. The camera shifts so the tower stands in the free part.
+- **First screen, tall and up to 860 px, or any window under 480 px wide:** the full-width sheet moves to the bottom, at most 72% high, or 86% on windows up to 700 px high. The level summary is dropped there.
 - **Start is sticky** at the bottom of the sheet, so a long level list scrolls behind it.
 - **In play:** status top left, buttons and map top right, messages top centre, prompt bottom centre, weapons bottom left. Up to 860 px the panels shrink and messages move below the status panel. On touch, the stick is bottom left, the action buttons bottom right, and the prompt sits above both.
-- **Windows up to 480 px high** (a phone on its side) use tighter rows and a three-column key list.
+- **Windows up to 480 px high** use tighter rows and drop the level summary. Two layouts follow:
+  - *480 px wide or more* (a phone on its side): the side sheet is `clamp(376px, 58vw, 440px)` and the key list has three columns. On touch, `.foot` fills the lane between the stick and the action buttons and its text wraps there. Up to 780 px wide, messages fill the gap between the status panel and the map.
+  - *Narrower* (a short upright frame): the bottom sheet may take 96% of the height, messages move up under the map, and the hint waits until the message has gone.
+- **World markers** never sit under a panel. A marker that would overlap the status panel, the map or a message moves to 8 px below it (`drawMarks` in `src/game/game.ts`).
 
 The page never scrolls. Only the menu sheet and dialogs can scroll inside themselves.
 
@@ -79,11 +82,12 @@ Flat by choice. Depth comes from the 3D scene. Interface layers are the island, 
 | --- | --- | --- |
 | Button | `.button`, `.button.primary` | At least 48 px high. Hover (only with a pointer that hovers), press at `scale 0.96`, focus ring, disabled |
 | Icon button | `.icon-button` | 44 px, always with an `aria-label`. `MuteButton` in `src/ui/Menu.tsx` uses `aria-pressed` |
-| Level row | `.level` in `Menu.tsx` | Native radio inside a label, so arrow keys work. Shows difficulty and best score. Disabled when the level failed its checks |
+| Level row | `.level` in `Menu.tsx` | Native radio inside a label, so arrow keys work. Shows difficulty and best score. Disabled when the level failed its checks. When no level is left, Start becomes "Reload levels" |
 | Dialog | `Dialog` in `src/ui/Dialogs.tsx` | `aria-modal`, focuses the `data-first` button, keeps Tab inside. The HUD behind is `inert`. `wait` delays focus on the end screen |
 | Counts | `Counts` in `src/ui/Hud.tsx` | Coins, tasks and score as a description list |
 | Toast | `.toast[data-kind]` | `task` is filled gold, `item`, `info` and `warn` are glass. In a polite status region |
 | Prompt and hint | `.prompt`, `.hint` | The prompt is a real button. A hint is text only |
+| Thumb control | `.pad` in `src/ui/Hud.tsx` | Acts on touch down, and on Space or Enter when focused. A HUD button gives up focus after a click or tap, but keeps it after a key press |
 | Weapon slot | `.slot` | 56 px, number key shown, `aria-pressed` |
 | Icons | `Icon` in `src/ui/icons.tsx` | One hand-made set: 24 px grid, 2 px stroke, `currentColor` |
 | Models | `bake()` in `src/game/models.ts` | Coloured primitives joined into one geometry per body part |

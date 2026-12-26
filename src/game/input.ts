@@ -25,6 +25,10 @@ export class Input {
     };
     on<KeyboardEvent>(window, "keydown", (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // A focused button or field keeps its own keys: Space presses it instead of swinging the weapon.
+      const el = e.target instanceof Element ? e.target : null;
+      if (el?.closest("input:not([type=radio]), textarea, select, [contenteditable]")) return;
+      if (e.code === "Space" && el?.closest("button, input, a[href]")) return;
       const play = store.get().phase === "play";
       if (play && (MOVE[e.code] || e.code === "Space")) e.preventDefault();
       if (MOVE[e.code] || e.code === "KeyZ" || e.code === "KeyX") { this.held.add(e.code); return; }

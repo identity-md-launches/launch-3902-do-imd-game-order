@@ -9,6 +9,10 @@ export const LOOKS = ["farmer", "smith", "child", "elder", "sailor"];
 export const GOODS = ["glowcap", "feather", "cog", "berry", "shell"];
 export const ERRANDS = ["gather", "deliver", "hunt", "race"];
 export const COIN_WORTH = 5, TASK_WORTH = 60, ROUND_CAP = 1000;
+/** A coin flies to the player from this far away, so none may start this close to spawn. */
+export const COIN_REACH = 2.4;
+/** Coins closer than this would pay for one step. The tightest ring, 12 coins at radius 1.5, still fits. */
+export const COIN_GAP = 0.75;
 
 /** Every coin of a level as a point. @param {any} level @returns {{x:number,z:number}[]} */
 export function coinSpots(level) {
@@ -160,7 +164,9 @@ export function checkLevel(level, expectedId) {
     (p.errand?.spots ?? []).forEach((/** @type {any} */ s, /** @type {number} */ k) => places.push([`people[${i}].errand.spots[${k}]`, s]));
     (p.errand?.gates ?? []).forEach((/** @type {any} */ s, /** @type {number} */ k) => places.push([`people[${i}].errand.gates[${k}]`, s]));
   });
-  coins.forEach((c, i) => coinSpots({ coins: [c] }).forEach((s, k) => places.push([`coins[${i}] coin ${k + 1}`, s])));
+  /** @type {[string, {x:number,z:number}][]} */
+  const single = coins.flatMap((c, i) => coinSpots({ coins: [c] }).map((s, k) => /** @type {[string, {x:number,z:number}]} */ ([`coins[${i}] coin ${k + 1}`, s])));
+  places.push(...single);
   for (const [name, p] of places) {
     if (land.shape(p.x, p.z) < -0.2 && land.height(p.x, p.z) < 0) bad.push(`${name}: (${p.x.toFixed(1)}, ${p.z.toFixed(1)}) is in the sea; move it toward (0, 0)`);
     else if (!land.walkable(p.x, p.z)) bad.push(`${name}: (${p.x.toFixed(1)}, ${p.z.toFixed(1)}) is on a cliff or in deep water; move it a few metres`);
@@ -170,6 +176,11 @@ export function checkLevel(level, expectedId) {
   for (let i = 0; i < solid.length; i++) for (let j = i + 1; j < solid.length; j++) {
     if (gap(solid[i][1], solid[j][1]) < 3) bad.push(`${solid[i][0]} and ${solid[j][0]}: must be at least 3 apart`);
   }
+  single.forEach(([name, s], i) => {
+    if (gap(s, level.spawn) <= COIN_REACH) bad.push(`${name}: must be more than ${COIN_REACH} from spawn, or it is collected without a step`);
+    const twin = single.slice(0, i).find(([, o]) => gap(s, o) < COIN_GAP);
+    if (twin) bad.push(`${name}: must be at least ${COIN_GAP} from every other coin, but ${twin[0]} is ${gap(s, twin[1]).toFixed(2)} away`);
+  });
   [...beacons.map((b, i) => [`beacons[${i}] (${b.id})`, b]), ["hearth", level.hearth]].forEach(([n, b]) => { if (gap(b, level.spawn) < 28) bad.push(`${n}: must be at least 28 from spawn`); });
   camps.forEach((c, i) => { if (gap(c, level.spawn) < 24) bad.push(`camps[${i}] (${c.id}): must be at least 24 from spawn`); });
   beacons.forEach((b, i) => { if (gap(b, level.hearth) < 26) bad.push(`beacons[${i}] (${b.id}): must be at least 26 from hearth`); });

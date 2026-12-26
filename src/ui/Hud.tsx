@@ -1,4 +1,4 @@
-import { useRef, type PointerEvent } from "react";
+import { useRef, type MouseEvent, type PointerEvent } from "react";
 import { weaponName, type Game } from "../game/game";
 import type { Action } from "../game/input";
 import { useStore } from "../game/store";
@@ -23,6 +23,7 @@ function TouchPad({ game }: { game: Game }) {
   const press = (a: Action, hold = false) => ({
     onPointerDown: (e: PointerEvent) => { e.preventDefault(); game.input.press(a); if (hold) game.input.attackHeld = true; },
     onPointerUp: () => { if (hold) game.input.attackHeld = false; }, onPointerCancel: () => { if (hold) game.input.attackHeld = false; }, onPointerLeave: () => { if (hold) game.input.attackHeld = false; },
+    onClick: (e: MouseEvent) => { if (!e.detail) game.input.press(a); }, // a keyboard or a screen reader, which send no pointer
   });
   const pad = (a: Action, icon: IconName, label: string, cls: string, hold = false) => <button type="button" className={`pad ${cls}`} aria-label={label} {...press(a, hold)}><Icon name={icon} size={cls === "strike" ? 34 : 26} /></button>;
   return (
@@ -40,7 +41,8 @@ function TouchPad({ game }: { game: Game }) {
 export function Hud({ game }: { game: Game }) {
   const s = useStore(), map = useRef<HTMLCanvasElement>(null), talking = s.phase !== "play", locked = s.prompt.startsWith("!");
   return (
-    <div className="hud" inert={talking} data-phase={s.phase} data-touch={s.touch}>
+    // A click with the mouse or a finger gives the keys back to the game. A key press on a button keeps its focus.
+    <div className="hud" inert={talking} data-phase={s.phase} data-touch={s.touch} onClick={(e) => { if (e.detail) (document.activeElement as HTMLElement | null)?.blur(); }}>
       <div key={s.hurtAt} className={s.hurtAt ? "hurt" : ""} aria-hidden="true" />
       <div className="marks" aria-hidden="true" ref={(el) => { game.markersEl = el; }} />
       <section className="status" aria-label="Your round">
@@ -64,7 +66,7 @@ export function Hud({ game }: { game: Game }) {
         {s.prompt ? (locked ? <p className="hint">{s.prompt.slice(1)}</p> : <button type="button" className="button primary prompt" onClick={() => game.input.press("use")}>{!s.touch && <kbd>E</kbd>}{s.prompt}</button>) : s.hint && <p className="hint">{s.hint}</p>}
       </div>
       {!s.touch && (
-        <ul className="slots" aria-label="Weapons">{s.weapons.map((w, i) => <li key={w}><button type="button" className="slot" aria-pressed={w === s.weapon} onClick={(e) => { game.hold(w); e.currentTarget.blur(); }}><kbd>{i + 1}</kbd><Icon name={w} size={26} /><span className="sr">{weaponName(w)}</span></button></li>)}</ul>
+        <ul className="slots" aria-label="Weapons">{s.weapons.map((w, i) => <li key={w}><button type="button" className="slot" aria-pressed={w === s.weapon} onClick={() => game.hold(w)}><kbd>{i + 1}</kbd><Icon name={w} size={26} /><span className="sr">{weaponName(w)}</span></button></li>)}</ul>
       )}
       {s.touch && !talking && <TouchPad game={game} />}
     </div>

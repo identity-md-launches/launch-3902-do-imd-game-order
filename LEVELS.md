@@ -154,9 +154,14 @@ And these, by type:
 
 | `shape` | Fields |
 | --- | --- |
-| `spot` | `x`, `z`: one coin |
-| `line` | `x`, `z`, `toX`, `toZ`, and `count` from 2 to 12 |
-| `ring` | `x`, `z`, `radius` from 1.5 to 12, and `count` from 2 to 12 |
+| `spot` | One coin at `x`, `z` |
+| `line` | From `x`, `z` to `toX`, `toZ`. All coordinates are numbers from -150 to 150. `count` is a whole number from 2 to 12 |
+| `ring` | Around `x`, `z`. `radius` is a number from 1.5 to 12, and `count` is a whole number from 2 to 12 |
+
+Every coin has to be walked to. The checker looks at each single coin of every line and ring:
+
+- It is more than 2.4 from `spawn`, because coins fly to the player from that far away.
+- It is at least 0.75 from every other coin, in the same group or another one.
 
 ### Rules across fields
 

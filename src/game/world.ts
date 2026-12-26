@@ -22,6 +22,7 @@ export class World {
   group = new THREE.Group();
   land: ReturnType<typeof createTerrain>;
   theme: Theme;
+  /** "hearth", and "beacon:<id>" for each beacon, so no id from a level file can take the place of the hearth. */
   fires = new Map<string, Fire>();
   sun = new THREE.DirectionalLight("#fff", 3);
   private fill = new THREE.HemisphereLight("#fff", "#888", 1.5);
@@ -158,7 +159,7 @@ export class World {
 
   private buildPlaces() {
     const { level, land } = this;
-    for (const b of level.beacons) { this.put(props.beacon(), b.x, b.z, Math.atan2(level.spawn.x - b.x, level.spawn.z - b.z), 1, 1.9); { const y = land.height(b.x, b.z); this.crown(b.x, b.z, 2, y, y + 6); } this.addFire(b.id, b.x, b.z, 4.8, 1.25); }
+    for (const b of level.beacons) { this.put(props.beacon(), b.x, b.z, Math.atan2(level.spawn.x - b.x, level.spawn.z - b.z), 1, 1.9); { const y = land.height(b.x, b.z); this.crown(b.x, b.z, 2, y, y + 6); } this.addFire(`beacon:${b.id}`, b.x, b.z, 4.8, 1.25); }
     const h = level.hearth;
     this.put(props.hearth(), h.x, h.z, 0, 1, 3.4); this.addFire("hearth", h.x, h.z, 2.2, 2.6);
     for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.5; const x = h.x + Math.cos(a) * 13.5, z = h.z + Math.sin(a) * 13.5; if (land.walkable(x, z)) this.put(props.pillar(), x, z, a, 0.8, 0.8, 1.6); }
