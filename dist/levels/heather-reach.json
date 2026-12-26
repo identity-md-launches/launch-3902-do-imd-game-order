@@ -1,0 +1,176 @@
+{
+  "id": "heather-reach",
+  "name": "Heather Reach",
+  "summary": "A gentle moor with three cold beacons and a village that needs you.",
+  "difficulty": 1,
+  "seed": 1,
+  "theme": "heather",
+  "size": 95,
+  "hills": 0.45,
+  "daylight": 165,
+  "hearts": 5,
+  "spawn": { "x": 0, "z": 59 },
+  "hearth": { "name": "Old Kiln", "x": 0, "z": -47.5, "warden": "The Mossback Warden", "health": 26 },
+  "beacons": [
+    { "id": "tarn-light", "name": "Tarn Light", "x": -49.5, "z": 28.5, "guards": [ { "type": "murk", "count": 2 } ], "bonus": 40 },
+    {
+      "id": "gull-light",
+      "name": "Gull Light",
+      "x": 53.5,
+      "z": 25,
+      "guards": [ { "type": "murk", "count": 2 }, { "type": "thornback", "count": 1 } ],
+      "bonus": 40
+    },
+    {
+      "id": "fern-light",
+      "name": "Fern Light",
+      "x": -54.5,
+      "z": -31.5,
+      "guards": [ { "type": "murk", "count": 2 }, { "type": "mothling", "count": 1 } ],
+      "bonus": 40
+    }
+  ],
+  "camps": [
+    {
+      "id": "burrow",
+      "name": "Bramble Burrow",
+      "x": 53.5,
+      "z": -25,
+      "guards": [ { "type": "thornback", "count": 2 }, { "type": "murk", "count": 1 } ]
+    }
+  ],
+  "people": [
+    {
+      "id": "odda",
+      "name": "Odda",
+      "look": "farmer",
+      "x": -5.5,
+      "z": 52,
+      "greeting": "Welcome to the moor. Light the beacons before the sun is gone, and mind the gloom.",
+      "errand": {
+        "type": "gather",
+        "title": "Glowcap supper",
+        "ask": "The gloom scared me off my glowcap patch. Could you pick four and bring them back?",
+        "thanks": "Supper is saved! Take this old sling, it throws sparks a long way.",
+        "bonus": 20,
+        "reward": "sling",
+        "item": "glowcap",
+        "spots": [ { "x": -15, "z": 37 }, { "x": 6, "z": 32.5 }, { "x": 15.5, "z": 43 }, { "x": -36.5, "z": 46.5 } ]
+      }
+    },
+    {
+      "id": "pim",
+      "name": "Pim",
+      "look": "child",
+      "x": 7,
+      "z": 64,
+      "greeting": "I know every stone on this island. Every single one.",
+      "errand": {
+        "type": "race",
+        "title": "Pim's stone run",
+        "ask": "Bet you can't touch all five marker stones before my whistle stops! Go in order.",
+        "thanks": "Whoa, that was fast! You really are the new lamplighter.",
+        "bonus": 20,
+        "seconds": 18,
+        "gates": [ { "x": 13.5, "z": 50.5 }, { "x": 21.5, "z": 37 }, { "x": 33.5, "z": 33.5 }, { "x": 40.5, "z": 48 }, { "x": 24, "z": 66 } ]
+      }
+    },
+    {
+      "id": "brann",
+      "name": "Brann",
+      "look": "smith",
+      "x": 33.5,
+      "z": 0,
+      "greeting": "Good steel wants a good fire. Bring the light back and I will keep mine going.",
+      "errand": {
+        "type": "hunt",
+        "title": "Clear the burrow",
+        "ask": "Thornbacks dug into Bramble Burrow, east of here. They charge straight, so step aside and strike.",
+        "thanks": "The burrow is quiet. Wear these boots, they never slow down.",
+        "bonus": 25,
+        "reward": "boots",
+        "camp": "burrow"
+      }
+    },
+    {
+      "id": "sela",
+      "name": "Sela",
+      "look": "sailor",
+      "x": -47,
+      "z": -8,
+      "greeting": "Three lights and I can steer home. No lights and I am just wet.",
+      "errand": {
+        "type": "deliver",
+        "title": "Lamp oil for Odda",
+        "ask": "Odda ran out of lamp oil. Run this jar to the village before it goes cold and thick.",
+        "thanks": "Still warm! Tell Sela I owe her a pie.",
+        "bonus": 20,
+        "to": "odda",
+        "seconds": 19
+      }
+    },
+    {
+      "id": "wen",
+      "name": "Old Wen",
+      "look": "elder",
+      "x": -8,
+      "z": -22.5,
+      "greeting": "I kept these lamps for fifty years. My knees retired before I did.",
+      "errand": {
+        "type": "gather",
+        "title": "Wen's lost cogs",
+        "ask": "The great lamp needs its three brass cogs. The murks hid them around the kiln road.",
+        "thanks": "Perfect fit. Now the kiln can turn again.",
+        "bonus": 25,
+        "reward": "charm",
+        "item": "cog",
+        "spots": [ { "x": -24.5, "z": -35 }, { "x": 8, "z": -29.5 }, { "x": 29, "z": -24.5 } ]
+      }
+    }
+  ],
+  "chests": [
+    { "x": -24.5, "z": 35, "item": "blade" },
+    { "x": -30.5, "z": 0, "item": "pie" },
+    { "x": 34, "z": -59, "item": "charm" },
+    { "x": 32.5, "z": 46.5, "item": "oil" }
+  ],
+  "coins": [
+    { "shape": "ring", "x": 0, "z": -47.5, "radius": 10, "count": 8 },
+    { "shape": "ring", "x": -49.5, "z": 28.5, "radius": 5, "count": 5 },
+    { "shape": "ring", "x": 53.5, "z": 25, "radius": 5, "count": 5 },
+    { "shape": "ring", "x": -54.5, "z": -31.5, "radius": 5, "count": 5 },
+    { "shape": "line", "x": -41, "z": 33.5, "toX": -48, "toZ": 31, "count": 3 },
+    { "shape": "line", "x": -5, "z": 19, "toX": -12, "toZ": 12, "count": 3 },
+    { "shape": "line", "x": -38.5, "z": -14.5, "toX": -45.5, "toZ": -21.5, "count": 3 },
+    { "shape": "line", "x": -2.5, "z": 12, "toX": -2.5, "toZ": 5, "count": 3 },
+    { "shape": "line", "x": 0, "z": -26.5, "toX": 0, "toZ": -33.5, "count": 3 },
+    { "shape": "line", "x": 29, "z": 21.5, "toX": 29, "toZ": 14.5, "count": 3 },
+    { "shape": "line", "x": 36, "z": -7, "toX": 43, "toZ": -14.5, "count": 3 },
+    { "shape": "line", "x": 19, "z": 33.5, "toX": 26.5, "toZ": 26.5, "count": 3 },
+    { "shape": "line", "x": 29, "z": 12, "toX": 31, "toZ": 5, "count": 3 },
+    { "shape": "line", "x": -17, "z": 24, "toX": -17, "toZ": 17, "count": 3 },
+    { "shape": "line", "x": -33.5, "z": 0, "toX": -41, "toZ": -5, "count": 3 },
+    { "shape": "line", "x": -7, "z": -7, "toX": -7, "toZ": -14.5, "count": 3 },
+    { "shape": "spot", "x": 1, "z": 56 },
+    { "shape": "spot", "x": 51.5, "z": -43 },
+    { "shape": "spot", "x": -56, "z": 9 },
+    { "shape": "spot", "x": 72.5, "z": -29.5 },
+    { "shape": "spot", "x": -65.5, "z": -11.5 },
+    { "shape": "spot", "x": 63.5, "z": 6 },
+    { "shape": "spot", "x": 32, "z": -49 },
+    { "shape": "spot", "x": 23.5, "z": -23.5 },
+    { "shape": "spot", "x": 64.5, "z": -39 },
+    { "shape": "spot", "x": -19, "z": -23 },
+    { "shape": "spot", "x": -4, "z": -75 },
+    { "shape": "spot", "x": 52.5, "z": -64.5 },
+    { "shape": "spot", "x": -20, "z": 73.5 },
+    { "shape": "spot", "x": -72, "z": -39.5 },
+    { "shape": "spot", "x": 41, "z": -31.5 },
+    { "shape": "spot", "x": 26.5, "z": -38 },
+    { "shape": "spot", "x": -23, "z": 43 },
+    { "shape": "spot", "x": -58, "z": 50 },
+    { "shape": "spot", "x": -44.5, "z": 63.5 },
+    { "shape": "spot", "x": 31.5, "z": -61.5 },
+    { "shape": "spot", "x": 47.5, "z": 46 }
+  ]
+}

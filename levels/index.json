@@ -1,0 +1,5 @@
+[
+  { "id": "heather-reach", "name": "Heather Reach", "summary": "A gentle moor with three cold beacons and a village that needs you.", "theme": "heather", "difficulty": 1 },
+  { "id": "frostfell-skerry", "name": "Frostfell Skerry", "summary": "Four beacons on an icy ridge, and thornbacks on every slope.", "theme": "frost", "difficulty": 2 },
+  { "id": "cinder-crown", "name": "Cinder Crown", "summary": "Five beacons around a black mountain. The gloom is strongest here.", "theme": "ember", "difficulty": 3 }
+]

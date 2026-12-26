@@ -1,0 +1,201 @@
+{
+  "id": "cinder-crown",
+  "name": "Cinder Crown",
+  "summary": "Five beacons around a black mountain. The gloom is strongest here.",
+  "difficulty": 3,
+  "seed": 2,
+  "theme": "ember",
+  "size": 122,
+  "hills": 0.9,
+  "daylight": 190,
+  "hearts": 7,
+  "spawn": { "x": 57, "z": 57 },
+  "hearth": { "name": "Crown Forge", "x": -45, "z": -45, "warden": "The Cinder Warden", "health": 54 },
+  "beacons": [
+    {
+      "id": "ash-light",
+      "name": "Ash Light",
+      "x": -6.5,
+      "z": 75.5,
+      "guards": [ { "type": "murk", "count": 3 }, { "type": "mothling", "count": 1 } ],
+      "bonus": 35
+    },
+    {
+      "id": "salt-light",
+      "name": "Salt Light",
+      "x": 75.5,
+      "z": 0,
+      "guards": [ { "type": "thornback", "count": 2 }, { "type": "murk", "count": 1 } ],
+      "bonus": 35
+    },
+    { "id": "coal-light", "name": "Coal Light", "x": -60, "z": 63.5, "guards": [ { "type": "mothling", "count": 3 } ], "bonus": 35 },
+    {
+      "id": "glass-light",
+      "name": "Glass Light",
+      "x": 53.5,
+      "z": -53.5,
+      "guards": [ { "type": "thornback", "count": 2 }, { "type": "mothling", "count": 2 } ],
+      "bonus": 35
+    },
+    {
+      "id": "storm-light",
+      "name": "Storm Light",
+      "x": -80.5,
+      "z": 0,
+      "guards": [ { "type": "murk", "count": 2 }, { "type": "thornback", "count": 2 }, { "type": "mothling", "count": 1 } ],
+      "bonus": 35
+    }
+  ],
+  "camps": [
+    { "id": "slag", "name": "Slag Pit", "x": 14, "z": 39, "guards": [ { "type": "murk", "count": 4 }, { "type": "thornback", "count": 1 } ] },
+    { "id": "vents", "name": "The Vents", "x": 0, "z": -61, "guards": [ { "type": "mothling", "count": 3 }, { "type": "thornback", "count": 1 } ] }
+  ],
+  "people": [
+    {
+      "id": "iris",
+      "name": "Iris",
+      "look": "elder",
+      "x": 56,
+      "z": 47,
+      "greeting": "The mountain sleeps lightly. Work fast, and do not let the dark catch you.",
+      "errand": {
+        "type": "gather",
+        "title": "Feathers of the ash hen",
+        "ask": "My ash hen left five feathers on the rocks. They hold heat all night. Bring me all five.",
+        "thanks": "Still glowing. Carry this charm close to your heart.",
+        "bonus": 20,
+        "reward": "charm",
+        "item": "feather",
+        "spots": [ { "x": 54, "z": 28.5 }, { "x": 28.5, "z": 36.5 }, { "x": 35.5, "z": 67 }, { "x": 17.5, "z": 65 }, { "x": 77, "z": 52 } ]
+      }
+    },
+    {
+      "id": "jory",
+      "name": "Jory",
+      "look": "child",
+      "x": 57,
+      "z": 68,
+      "greeting": "I can run round the whole mountain. Nearly. Once.",
+      "errand": {
+        "type": "race",
+        "title": "Jory's cinder sprint",
+        "ask": "Seven stones, one whistle. Touch them in order and I will admit you are quick.",
+        "thanks": "Fine. You are quick. These boots were too big for me anyway.",
+        "bonus": 20,
+        "reward": "boots",
+        "seconds": 24,
+        "gates": [
+          { "x": 44, "z": 76 },
+          { "x": 25, "z": 76.5 },
+          { "x": 9.5, "z": 67.5 },
+          { "x": 15.5, "z": 54 },
+          { "x": 29.5, "z": 47.5 },
+          { "x": 41.5, "z": 37.5 },
+          { "x": 57, "z": 41.5 }
+        ]
+      }
+    },
+    {
+      "id": "dov",
+      "name": "Dov",
+      "look": "smith",
+      "x": -15,
+      "z": 56.5,
+      "greeting": "Black sand, black smoke, black toast. You get used to it.",
+      "errand": {
+        "type": "hunt",
+        "title": "Empty the Slag Pit",
+        "ask": "Five gloom nest in the Slag Pit and my bellows are down there. Clear them out.",
+        "thanks": "My bellows! Take the big maul, I only use the small one.",
+        "bonus": 25,
+        "reward": "maul",
+        "camp": "slag"
+      }
+    },
+    {
+      "id": "kesta",
+      "name": "Kesta",
+      "look": "sailor",
+      "x": 57,
+      "z": -14.5,
+      "greeting": "I sailed here for the hot springs. Nobody mentioned the gloom.",
+      "errand": {
+        "type": "deliver",
+        "title": "Glass for the lighthouse",
+        "ask": "This lens must reach Dov while it is still warm enough to set. Do not stop to fight.",
+        "thanks": "Clear as morning. Kesta blows good glass.",
+        "bonus": 20,
+        "to": "dov",
+        "seconds": 25
+      }
+    },
+    {
+      "id": "bo",
+      "name": "Bo",
+      "look": "farmer",
+      "x": -30,
+      "z": -82.5,
+      "greeting": "Hot soil grows sweet melons. It also grows murks, sadly.",
+      "errand": {
+        "type": "hunt",
+        "title": "Calm the Vents",
+        "ask": "Mothlings circle the Vents and spook my sheep. Swat them, would you?",
+        "thanks": "The sheep are asleep already. Here, a pie for the road.",
+        "bonus": 25,
+        "reward": "pie",
+        "camp": "vents"
+      }
+    },
+    {
+      "id": "nell",
+      "name": "Nell",
+      "look": "farmer",
+      "x": -79.5,
+      "z": 37,
+      "greeting": "If you see a shell on a volcano, it is mine.",
+      "errand": {
+        "type": "gather",
+        "title": "Nell's shell trail",
+        "ask": "I marked the safe path with four shells and the gloom scattered them. Will you fetch them?",
+        "thanks": "Now nobody will get lost up here. Except on purpose.",
+        "bonus": 25,
+        "reward": "oil",
+        "item": "shell",
+        "spots": [ { "x": -68.5, "z": 18.5 }, { "x": -50, "z": 25.5 }, { "x": -57.5, "z": 68 }, { "x": -94, "z": 13 } ]
+      }
+    }
+  ],
+  "chests": [
+    { "x": 30.5, "z": 53, "item": "blade" },
+    { "x": 46, "z": 16.5, "item": "sling" },
+    { "x": -24, "z": 45, "item": "charm" },
+    { "x": 29, "z": -80, "item": "pie" },
+    { "x": 83.5, "z": -34, "item": "oil" },
+    { "x": -52.5, "z": 19, "item": "pie" }
+  ],
+  "coins": [
+    { "shape": "ring", "x": -45, "z": -45, "radius": 10, "count": 8 },
+    { "shape": "ring", "x": -6.5, "z": 75.5, "radius": 5, "count": 5 },
+    { "shape": "ring", "x": 75.5, "z": 0, "radius": 5, "count": 5 },
+    { "shape": "ring", "x": 53.5, "z": -53.5, "radius": 5, "count": 5 },
+    { "shape": "ring", "x": -80.5, "z": 0, "radius": 5, "count": 5 },
+    { "shape": "line", "x": 29, "z": 57.5, "toX": 21.5, "toZ": 57.5, "count": 3 },
+    { "shape": "line", "x": 5, "z": 65, "toX": -2.5, "toZ": 72, "count": 3 },
+    { "shape": "line", "x": 72, "z": 31, "toX": 72, "toZ": 24, "count": 3 },
+    { "shape": "line", "x": 74.5, "z": 9.5, "toX": 74.5, "toZ": 2.5, "count": 3 },
+    { "shape": "line", "x": 5, "z": 57.5, "toX": -2.5, "toZ": 57.5, "count": 3 },
+    { "shape": "spot", "x": 1, "z": -72.5 },
+    { "shape": "spot", "x": -26, "z": -54 },
+    { "shape": "spot", "x": -39.5, "z": 42.5 },
+    { "shape": "spot", "x": 36.5, "z": 46 },
+    { "shape": "spot", "x": 35, "z": 71 },
+    { "shape": "spot", "x": 19.5, "z": -75 },
+    { "shape": "spot", "x": 58.5, "z": 8.5 },
+    { "shape": "spot", "x": 70.5, "z": -15 },
+    { "shape": "spot", "x": -60.5, "z": -7 },
+    { "shape": "spot", "x": 42, "z": -77.5 },
+    { "shape": "spot", "x": -17.5, "z": 40.5 },
+    { "shape": "spot", "x": 49.5, "z": -38 },
+    { "shape": "spot", "x": 21.5, "z": 102.5 }
+  ]
+}
